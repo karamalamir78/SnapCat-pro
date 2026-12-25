@@ -15,14 +15,16 @@ jobs:
     name: Analyze, test & Android build
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          # The synthetic pull_request merge ref is not available in this repository.
-          # Checkout the actual PR head commit instead.
-          # This avoids fetching a synthetic merge ref that may not exist.
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          fetch-depth: 1
+      # GitHub's archive endpoint avoids Git SHA-256 object-format incompatibility
+      # with actions/checkout (which initializes a SHA-1 worktree).
+      - name: Download source archive
+        env:
+          SOURCE_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          curl --fail --location --retry 3 \
+            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/refs/heads/${SOURCE_REF}" \
+            --output /tmp/source.tar.gz
+          tar -xzf /tmp/source.tar.gz --strip-components=1
 
       - name: Setup Java
         uses: actions/setup-java@v4
