@@ -1,0 +1,47 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../core/templates/template_store.dart';
+import '../../core/filters/filter_catalog.dart';
+import '../../core/filters/filter_engine.dart';
+import '../camera/camera_screen.dart';
+
+class DiscoverScreen extends StatefulWidget {
+  const DiscoverScreen({super.key});
+  @override State<DiscoverScreen> createState() => _DiscoverScreenState();
+}
+class _DiscoverScreenState extends State<DiscoverScreen> {
+  @override
+  void initState() { super.initState(); TemplateStore.I.init(); }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF0A0A0C),
+    appBar: AppBar(title: const Text('القوالب والنمط', style: TextStyle(color: Colors.white)),
+        backgroundColor: Colors.transparent, elevation: 0),
+    body: FutureBuilder(builder: (_, __) {
+      final ts = TemplateStore.I.templates;
+      return GridView.builder(
+        padding: const EdgeInsets.all(12),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: .8),
+        itemCount: ts.length,
+        itemBuilder: (_, i) {
+          final t = ts[i];
+          final f = FilterCatalog.byId(t.filterId);
+          return Card(
+            color: const Color(0xFF17171B),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () async { await FilterEngine.I.select(f); FilterEngine.I.syncToNative();
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const CameraScreen())); },
+              child: Column(children: [
+                Expanded(child: Container(
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(12),
+                    gradient: LinearGradient(colors: [Colors.pink.shade300, Colors.indigo.shade400])))),
+                Padding(padding: const EdgeInsets.all(8),
+                  child: Text(t.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+              ])),
+            ));
+        });
+    })),
+  );
+}
