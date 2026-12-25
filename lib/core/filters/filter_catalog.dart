@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 /// كتالوج الفلاتر — يعكس تصنيفات BeautyCamera (Ins style/Natural/Sweetie/Spring)
 class FilterSpec {
   final String id, name, category, shader, thumb;
@@ -36,4 +38,29 @@ class FilterCatalog {
 
   static List<FilterSpec> byCategory(String c) => all.where((f) => f.category == c).toList();
   static FilterSpec byId(String id) => all.firstWhere((f) => f.id == id, orElse: () => all[5]);
+}
+
+
+class FilterThumb extends StatelessWidget {
+  final FilterSpec spec;
+  final bool selected;
+  const FilterThumb({super.key, required this.spec, required this.selected});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 64,
+    height: 64,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: selected ? const Color(0xFFFF2D55) : const Color(0xFF29292F),
+      border: Border.all(color: selected ? Colors.white : Colors.white24, width: 2),
+    ),
+    alignment: Alignment.center,
+    child: Text(
+      spec.name,
+      maxLines: 2,
+      textAlign: TextAlign.center,
+      style: const TextStyle(color: Colors.white, fontSize: 10),
+    ),
+  );
 }
