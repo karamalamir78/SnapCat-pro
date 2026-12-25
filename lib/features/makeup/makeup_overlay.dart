@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/camera/camera_service.dart';
 
@@ -8,12 +9,19 @@ class MakeupOverlay extends StatefulWidget {
 }
 class _MakeupOverlayState extends State<MakeupOverlay> {
   List<double>? _lm;
+  StreamSubscription<List<double>>? _subscription;
   @override
   void initState() {
     super.initState();
-    CameraService().landmarks.listen((f) => setState(() => _lm = f));
+    _subscription = CameraService.I.landmarks.listen((f) {
+      if (mounted) setState(() => _lm = f);
+    });
   }
-  Offset p(int i) => Offset(_lm![i*3], _lm![i*3+1]);
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
   @override
   Widget build(_) => _lm == null ? const SizedBox.shrink() : CustomPaint(size: Size.infinite, painter: _Lip(_lm!));
 }
