@@ -6,13 +6,14 @@ environment: { sdk: '>=3.5.0 <4.0.0' }
 
 dependencies:
   flutter: { sdk: flutter }
-  camcat_camera: { path: packages/camcat_camera }   # CameraX/AVFoundation + GL/Metal
-  camera: ^0.11.0            # مسار بديل لالتقاط الصور
-  lottie: ^3.1.0             # ملصقات متحركة
-  isar: ^3.1.0+1             # تخزين القوالب/الإعدادات
+  provider: ^6.1.2
+  camcat_camera: { path: packages/camcat_camera }
+  camera: ^0.11.0
+  lottie: ^3.1.0
+  isar: ^3.1.0+1
   path_provider: ^2.1.3
   permission_handler: ^11.3.1
-  ffmpeg_kit_flutter_new: ^1.1.0   # تصدير/مونتاج الفيديو [[28]]
+  ffmpeg_kit_flutter_new: ^1.1.0
   record: ^5.1.2
   just_audio: ^0.9.39
 
