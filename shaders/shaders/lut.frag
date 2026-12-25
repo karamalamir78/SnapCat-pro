@@ -25,9 +25,11 @@ vec3 applyLut(vec3 color, vec2 lutSize) {
   return mix(texture(uLut, uv0).rgb, texture(uLut, uv1).rgb, blendBlue);
 }
 
-vec4 main(vec2 fragCoord) {
-  vec2 uv = fragCoord / uResolution;
+out vec4 fragColor;
+
+void main() {
+  vec2 uv = FlutterFragCoord().xy / uResolution;
   vec4 source = texture(uImage, uv);
   vec3 graded = applyLut(source.rgb, vec2(512.0, 64.0));
-  return vec4(mix(source.rgb, graded, uStrength), source.a);
+  fragColor = vec4(mix(source.rgb, graded, uStrength), source.a);
 }
