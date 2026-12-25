@@ -21,7 +21,7 @@ jobs:
           # The synthetic pull_request merge ref is not available in this repository.
           # Checkout the actual PR head commit instead.
           # This avoids fetching a synthetic merge ref that may not exist.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           fetch-depth: 1
 
       - name: Setup Java
