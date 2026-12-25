@@ -19,10 +19,10 @@ jobs:
       # with actions/checkout (which initializes a SHA-1 worktree).
       - name: Download source archive
         env:
-          SOURCE_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           curl --fail --location --retry 3 \
-            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/refs/heads/${SOURCE_REF}" \
+            "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${SOURCE_SHA}" \
             --output /tmp/source.tar.gz
           tar -xzf /tmp/source.tar.gz --strip-components=1
 
