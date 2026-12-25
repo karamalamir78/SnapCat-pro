@@ -44,6 +44,10 @@ jobs:
 
       # flutter create adds a sample test that references the template MyApp,
       # which this app does not define. Remove only that generated placeholder.
+      # Several Android plugins in this project require API 35.
+      - name: Set Android compile SDK
+        run: sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 35/' android/app/build.gradle
+
       - name: Remove generated Flutter sample test
         run: rm -f test/widget_test.dart
 
