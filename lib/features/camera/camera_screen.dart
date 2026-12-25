@@ -49,7 +49,7 @@ class _CameraScreenState extends State<CameraScreen> {
       setState(() { _controller = controller; _initializing = false; });
       await controller.setFlashMode(_flash ? FlashMode.torch : FlashMode.off);
     } on CameraException catch (e) {
-      if (mounted) setState(() { _initializing = false; _error = 'e.description ?? e.code'; });
+      if (mounted) setState(() { _initializing = false; _error = e.description ?? e.code; });
     } catch (e) {
       if (mounted) setState(() { _initializing = false; _error = e.toString(); });
     }
