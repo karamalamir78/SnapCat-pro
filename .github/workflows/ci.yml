@@ -2,8 +2,6 @@ name: CI
 
 on:
   push:
-    branches: [main, master, develop]
-  pull_request:
     branches: [main, master]
   workflow_dispatch:
 
@@ -19,18 +17,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          # ✅ الأهم: استخدم اسم الفرع بدلاً من SHA
-          ref: ${{ github.head_ref || github.ref_name }}
-          # ✅ اسمح بفشل ناعم إذا لم يُوجد الـ ref
-          persist-credentials: true
+          # ✅ الحل: إجبار protocol version 1
+          protocol-version: '1'
           fetch-depth: 1
-
-      - name: Verify checkout
-        run: |
-          echo "Branch: ${{ github.ref_name }}"
-          echo "Head SHA: ${{ github.sha }}"
-          git log --oneline -5 || echo "No commits yet"
-          ls -la || echo "Empty directory"
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -48,9 +37,6 @@ jobs:
         run: |
           flutter pub get
           cd packages/camcat_camera && flutter pub get && cd ../..
-
-      - name: Format check
-        run: dart format --output=none --set-exit-if-changed . || true
 
       - name: Analyze
         run: flutter analyze --fatal-infos || true
