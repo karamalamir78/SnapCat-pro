@@ -36,7 +36,7 @@ class FilterEngine extends ChangeNotifier {
   Widget apply(Widget child) => FutureBuilder<ui.FragmentShader>(
     future: _shader(_active),
     builder: (_, snap) => snap.hasData
-        ? ImageFiltered(imageFilter: ImageFilter.shader(snap.data!), child: child)
+        ? ImageFiltered(imageFilter: ui.ImageFilter.shader(snap.data!), child: child)
         : child,
   );
 }
