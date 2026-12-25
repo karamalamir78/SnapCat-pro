@@ -1,0 +1,24 @@
+group 'com.camcat.camcat_camera'
+version '0.1.0'
+buildscript {
+    ext.kotlin_version = '1.9.24'
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.5.0'; classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version" }
+}
+rootProject.allprojects { repositories { google(); mavenCentral() } }
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+android {
+    namespace 'com.camcat.camcat_camera'
+    compileSdk 34
+    defaultConfig { minSdk 24 }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
+    implementation 'androidx.camera:camera-core:1.4.0'      // CameraX (CameraPipe)
+    implementation 'androidx.camera:camera-camera2:1.4.0'
+    implementation 'androidx.camera:camera-lifecycle:1.4.0'
+    implementation 'androidx.camera:camera-video:1.4.0'
+    implementation 'com.google.mediapipe:tasks-vision:0.10.14' // Face Landmarker
+}
