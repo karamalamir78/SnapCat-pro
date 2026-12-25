@@ -46,7 +46,11 @@ jobs:
       # which this app does not define. Remove only that generated placeholder.
       # Several Android plugins in this project require API 35.
       - name: Set Android compile SDK
-        run: sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 35/' android/app/build.gradle
+        run: |
+          sed -i \
+            -e 's/compileSdk = flutter.compileSdkVersion/compileSdk = 35/' \
+            -e 's/minSdk = flutter.minSdkVersion/minSdk = 24/' \
+            android/app/build.gradle
 
       - name: Remove generated Flutter sample test
         run: rm -f test/widget_test.dart
