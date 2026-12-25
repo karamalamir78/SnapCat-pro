@@ -1,5 +1,5 @@
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import '../../core/camera/camera_service.dart';
 import '../../core/filters/filter_engine.dart';
 import '../../core/filters/filter_catalog.dart';
 import '../makeup/makeup_overlay.dart';
@@ -7,118 +7,246 @@ import '../stickers/sticker_engine.dart';
 
 class CameraScreen extends StatefulWidget {
   const CameraScreen({super.key});
-  @override State<CameraScreen> createState() => _CameraScreenState();
+  @override
+  State<CameraScreen> createState() => _CameraScreenState();
 }
 
 class _CameraScreenState extends State<CameraScreen> {
-  final _cam = CameraService();
-  int? _textureId;
-  bool _front = true, _flash = false, _recording = false;
+  CameraController? _controller;
+  List<CameraDescription> _cameras = [];
+  int _cameraIndex = 0;
+  bool _initializing = true;
+  bool _recording = false;
+  bool _busy = false;
+  bool _flash = false;
   double _intensity = 0.8;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _cam.listen();
     _initializeCamera();
   }
 
   Future<void> _initializeCamera() async {
+    if (mounted) setState(() { _initializing = true; _error = null; });
     try {
-      final id = await _cam.open(front: _front);
-      if (mounted) setState(() => _textureId = id);
-    } catch (error) {
-      debugPrint('Camera initialization failed: $error');
+      _cameras = await availableCameras();
+      if (_cameras.isEmpty) throw CameraException('no_camera', 'No camera is available on this device.');
+      _cameraIndex = _cameraIndex.clamp(0, _cameras.length - 1);
+      final previous = _controller;
+      _controller = null;
+      await previous?.dispose();
+      final controller = CameraController(
+        _cameras[_cameraIndex],
+        ResolutionPreset.high,
+        enableAudio: true,
+        imageFormatGroup: ImageFormatGroup.jpeg,
+      );
+      await controller.initialize();
+      if (!mounted) { await controller.dispose(); return; }
+      setState(() { _controller = controller; _initializing = false; });
+      await controller.setFlashMode(_flash ? FlashMode.torch : FlashMode.off);
+    } on CameraException catch (e) {
+      if (mounted) setState(() { _initializing = false; _error = '${e.description ?? e.code}'; });
+    } catch (e) {
+      if (mounted) setState(() { _initializing = false; _error = e.toString(); });
     }
+  }
+
+  Future<void> _flip() async {
+    if (_cameras.length < 2 || _busy || _recording) return;
+    setState(() => _cameraIndex = (_cameraIndex + 1) % _cameras.length);
+    await _initializeCamera();
+  }
+
+  Future<void> _toggleFlash() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    final next = !_flash;
+    try {
+      await controller.setFlashMode(next ? FlashMode.torch : FlashMode.off);
+      if (mounted) setState(() => _flash = next);
+    } on CameraException catch (e) {
+      _showMessage(e.description ?? 'Flash is unavailable.');
+    }
+  }
+
+  Future<void> _takePhoto() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized || _busy || _recording) return;
+    setState(() => _busy = true);
+    try {
+      final file = await controller.takePicture();
+      _showMessage('Photo saved: ${file.path}');
+    } on CameraException catch (e) {
+      _showMessage(e.description ?? 'Could not capture photo.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _startRecording() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized || _busy || _recording) return;
+    try {
+      await controller.startVideoRecording();
+      if (mounted) setState(() => _recording = true);
+    } on CameraException catch (e) {
+      _showMessage(e.description ?? 'Could not start video recording.');
+    }
+  }
+
+  Future<void> _stopRecording() async {
+    final controller = _controller;
+    if (controller == null || !_recording) return;
+    try {
+      final file = await controller.stopVideoRecording();
+      if (mounted) setState(() => _recording = false);
+      _showMessage('Video saved: ${file.path}');
+    } on CameraException catch (e) {
+      _showMessage(e.description ?? 'Could not stop video recording.');
+      if (mounted) setState(() => _recording = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   void dispose() {
-    _cam.close();
+    _controller?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final controller = _controller;
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(children: [
-        // 1) البث الكامل (Snapchat-style full-bleed)
-        Positioned.fill(child: _textureId == null
-            ? const Center(child: CircularProgressIndicator(color: Colors.white))
-            : Transform.scale(scale: 1.1,
-                child: Texture(textureId: _textureId!))),
-
-        // 2) طبقات الماكياج + الملصقات فوق البث
-        const Positioned.fill(child: MakeupOverlay()),
-        const Positioned.fill(child: StickerLayer()),
-
-        // 3) شريط علوي: بروفايل + فلاش + قلب + بحث (كنز Snapchat)
-        SafeArea(child: Padding(padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            _topBtn(Icons.face_retouching_natural, () {}),
-            const Spacer(),
-            _topBtn(_flash ? Icons.flash_on : Icons.flash_off, () => setState(() => _flash = !_flash)),
-            const SizedBox(width: 10),
-            _topBtn(Icons.flip_camera_ios_outlined, () => _flip()),
-            const SizedBox(width: 10),
-            _topBtn(Icons.search_rounded, () {}),
-          ]))),
-
-        // 4) شريط الفلاتر العمودي يساراً (سحب أفقي = تبديل، مثل Snapchat)
-        Align(alignment: Alignment.centerLeft,
-          child: SizedBox(width: 84, height: 420,
-            child: ListView.builder(
-              itemCount: FilterCatalog.byCategory('Ins style').length,
-              itemBuilder: (_, i) {
-                final f = FilterCatalog.byCategory('Ins style')[i];
-                return Padding(padding: const EdgeInsets.all(6),
-                  child: GestureDetector(
-                    onTap: () => _cam.setFilter(f.id, f.params, _intensity),
-                    child: FilterThumb(spec: f,
-                      selected: FilterEngine.I.active.id == f.id),
-                  ));
-              }))),
-
-        // 5) أدوات سفلية قابلة للسحب لأعلى (سحب Snapchat لأدوات الكاميرا)
-        Align(alignment: Alignment.bottomCenter, child: _bottomBar(context)),
+        Positioned.fill(
+          child: controller != null && controller.value.isInitialized
+              ? CameraPreview(controller)
+              : Center(
+                  child: _initializing
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.camera_alt_outlined, color: Colors.white70, size: 42),
+                            const SizedBox(height: 12),
+                            Text(_error ?? 'Camera is unavailable.', textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.white)),
+                            const SizedBox(height: 12),
+                            ElevatedButton(onPressed: _initializeCamera, child: const Text('Retry')),
+                          ]),
+                        ),
+                ),
+        ),
+        if (controller != null && controller.value.isInitialized) ...[
+          const Positioned.fill(child: MakeupOverlay()),
+          const Positioned.fill(child: StickerLayer()),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(children: [
+                _topBtn(Icons.face_retouching_natural, () {}),
+                const Spacer(),
+                _topBtn(_flash ? Icons.flash_on : Icons.flash_off, _toggleFlash),
+                const SizedBox(width: 10),
+                _topBtn(Icons.flip_camera_ios_outlined, _flip),
+              ]),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: 84,
+              height: 420,
+              child: ListView(
+                children: FilterCatalog.byCategory('Ins style').map((filter) {
+                  return Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: GestureDetector(
+                      onTap: () {
+                        FilterEngine.I.select(filter);
+                        _showMessage('Filter selected. Live filter rendering is not implemented yet.');
+                      },
+                      child: FilterThumb(spec: filter, selected: FilterEngine.I.active.id == filter.id),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Colors.black87],
+                ),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Slider(
+                  value: _intensity,
+                  onChanged: (value) => setState(() => _intensity = value),
+                  activeColor: const Color(0xFFFF2D55),
+                  inactiveColor: Colors.white24,
+                ),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  const IconButton(
+                    icon: Icon(Icons.photo_library_outlined, color: Colors.white),
+                    onPressed: null,
+                  ),
+                  GestureDetector(
+                    onLongPressStart: (_) => _startRecording(),
+                    onLongPressEnd: (_) => _stopRecording(),
+                    onTap: _takePhoto,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 78,
+                      height: 78,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 5),
+                        color: _recording ? const Color(0xFFFF2D55) : Colors.white,
+                      ),
+                      child: _busy ? const Padding(
+                        padding: EdgeInsets.all(22),
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ) : null,
+                    ),
+                  ),
+                  const IconButton(
+                    icon: Icon(Icons.auto_awesome, color: Colors.white),
+                    onPressed: null,
+                  ),
+                ]),
+              ]),
+            ),
+          ),
+        ],
       ]),
     );
   }
 
-  Future<void> _flip() async {
-    setState(() { _front = !_front; _textureId = null; });
-    await _initializeCamera();
-  }
-
-  Widget _topBtn(IconData i, VoidCallback t) => Material(
-    color: Colors.black45, shape: const CircleBorder(),
-    child: InkWell(onTap: t, radius: 24,
-      child: Padding(padding: const EdgeInsets.all(10),
-        child: Icon(i, color: Colors.white))));
-
-  Widget _bottomBar(BuildContext ctx) => Container(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-        colors: [Colors.transparent, Colors.black87])),
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      Slider(value: _intensity, onChanged: (v) => setState(() => _intensity = v),
-        activeColor: const Color(0xFFFF2D55), inactiveColor: Colors.white24),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        IconButton(icon: const Icon(Icons.photo_library_outlined, color: Colors.white), onPressed: () {}),
-        GestureDetector(
-          onTapDown: (_) {},
-          onLongPressStart: (_) async { _recording = true; await _cam.startVideo(); },
-          onLongPressEnd: (_) async { _recording = false; final p = await _cam.stopVideo(); debugPrint('video: $p'); },
-          onTap: () async => debugPrint('photo: ${await _cam.capturePhoto()}'),
-          child: AnimatedContainer(duration: 200.ms, width: 78, height: 78,
-            decoration: BoxDecoration(shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 5),
-              color: _recording ? const Color(0xFFFF2D55) : Colors.white))),
-        IconButton(icon: const Icon(Icons.auto_awesome, color: Colors.white), onPressed: () {}),
-      ]),
-    ]));
+  Widget _topBtn(IconData icon, VoidCallback onTap) => Material(
+        color: Colors.black45,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onTap,
+          radius: 24,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Icon(icon, color: Colors.white),
+          ),
+        ),
+      );
 }
-
-extension on int { Duration get ms => Duration(milliseconds: this); }
