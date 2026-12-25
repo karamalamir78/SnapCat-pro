@@ -11,13 +11,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  analyze-test:
-    name: Lint & Test
+  analyze-test-build:
+    name: Analyze, test & Android build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          # The synthetic pull_request merge ref is not available in this repository.
+          # Checkout the actual PR head commit instead.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
 
       - name: Setup Java
@@ -40,3 +43,6 @@ jobs:
 
       - name: Run tests
         run: flutter test --coverage
+
+      - name: Build Android APK
+        run: flutter build apk --debug
