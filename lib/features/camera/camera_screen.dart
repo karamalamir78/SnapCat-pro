@@ -20,7 +20,22 @@ class _CameraScreenState extends State<CameraScreen> {
   void initState() {
     super.initState();
     _cam.listen();
-    _cam.open(front: _front).then((id) => setState(() => _textureId = id));
+    _initializeCamera();
+  }
+
+  Future<void> _initializeCamera() async {
+    try {
+      final id = await _cam.open(front: _front);
+      if (mounted) setState(() => _textureId = id);
+    } catch (error) {
+      debugPrint('Camera initialization failed: $error');
+    }
+  }
+
+  @override
+  void dispose() {
+    _cam.close();
+    super.dispose();
   }
 
   @override
@@ -71,7 +86,10 @@ class _CameraScreenState extends State<CameraScreen> {
     );
   }
 
-  void _flip() => setState(() { _front = !_front; _cam.open(front: _front).then((id) => setState(() => _textureId = id)); });
+  Future<void> _flip() async {
+    setState(() { _front = !_front; _textureId = null; });
+    await _initializeCamera();
+  }
 
   Widget _topBtn(IconData i, VoidCallback t) => Material(
     color: Colors.black45, shape: const CircleBorder(),
