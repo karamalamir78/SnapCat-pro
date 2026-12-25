@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-import 'filter_engine.dart';
 
 /// كتالوج الفلاتر — يعكس تصنيفات BeautyCamera (Ins style/Natural/Sweetie/Spring)
-/* class FilterSpec {
+class FilterSpec {
   final String id, name, category, shader, thumb;
   final Map<String, double> params;
   final bool premium, downloadable;
   const FilterSpec(this.id, this.name, this.category, this.shader, this.thumb, this.params,
       {this.premium = false, this.downloadable = false});
-} */
+}
 
 class FilterCatalog {
   static const categories = ['Ins style', 'Natural', 'Sweetie', 'Spring'];
