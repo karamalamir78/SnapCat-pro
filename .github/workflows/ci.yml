@@ -2,11 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, 'fix/**']
+  pull_request:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -17,8 +18,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          # ✅ الحل: إجبار protocol version 1
-          protocol-version: '1'
           fetch-depth: 1
 
       - name: Setup Java
@@ -34,12 +33,10 @@ jobs:
           cache: true
 
       - name: Install dependencies
-        run: |
-          flutter pub get
-          cd packages/camcat_camera && flutter pub get && cd ../..
+        run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze --fatal-infos || true
+        run: flutter analyze --fatal-infos
 
       - name: Run tests
-        run: flutter test --coverage || true
+        run: flutter test --coverage
