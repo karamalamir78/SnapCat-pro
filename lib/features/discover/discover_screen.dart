@@ -10,14 +10,26 @@ class DiscoverScreen extends StatefulWidget {
   @override State<DiscoverScreen> createState() => _DiscoverScreenState();
 }
 class _DiscoverScreenState extends State<DiscoverScreen> {
+  late final Future<void> _templatesFuture;
+
   @override
-  void initState() { super.initState(); TemplateStore.I.init(); }
+  void initState() {
+    super.initState();
+    _templatesFuture = TemplateStore.I.init();
+  }
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF0A0A0C),
     appBar: AppBar(title: const Text('القوالب والنمط', style: TextStyle(color: Colors.white)),
         backgroundColor: Colors.transparent, elevation: 0),
-    body: FutureBuilder(builder: (_, __) {
+    body: FutureBuilder<void>(future: _templatesFuture, builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Center(child: Text('تعذر تحميل القوالب: ${snapshot.error}',
+            style: const TextStyle(color: Colors.white70)));
+      }
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Center(child: CircularProgressIndicator());
+      }
       final ts = TemplateStore.I.templates;
       return GridView.builder(
         padding: const EdgeInsets.all(12),
