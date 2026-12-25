@@ -2,12 +2,14 @@ name: camcat_pro
 description: "CamCat Pro — Snapchat-style beauty camera: GPU filters, AR makeup, stickers, templates."
 publish_to: 'none'
 version: 1.0.0+1
-environment: { sdk: '>=3.5.0 <4.0.0' }
-
+environment:
+  sdk: '>=3.5.0 <4.0.0'
 dependencies:
-  flutter: { sdk: flutter }
+  flutter:
+    sdk: flutter
   provider: ^6.1.2
-  camcat_camera: { path: packages/camcat_camera }
+  camcat_camera:
+    path: packages/camcat_camera
   camera: ^0.11.0
   lottie: ^3.1.0
   isar: ^3.1.0+1
@@ -16,11 +18,11 @@ dependencies:
   ffmpeg_kit_flutter_new: ^1.1.0
   record: ^5.1.2
   just_audio: ^0.9.39
-
 dev_dependencies:
-  flutter_test: { sdk: flutter }
+  flutter_test:
+    sdk: flutter
   build_runner: ^2.4.11
-
+  flutter_lints: ^4.0.0
 flutter:
   uses-material-design: true
   shaders:
