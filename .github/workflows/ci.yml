@@ -42,6 +42,11 @@ jobs:
       - name: Generate Android platform scaffold
         run: flutter create --platforms=android --project-name camcat_pro --org com.camcat .
 
+      # flutter create adds a sample test that references the template MyApp,
+      # which this app does not define. Remove only that generated placeholder.
+      - name: Remove generated Flutter sample test
+        run: rm -f test/widget_test.dart
+
       - name: Install dependencies
         run: flutter pub get
 
