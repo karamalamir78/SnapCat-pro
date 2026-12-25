@@ -49,7 +49,7 @@ class _CameraScreenState extends State<CameraScreen> {
       setState(() { _controller = controller; _initializing = false; });
       await controller.setFlashMode(_flash ? FlashMode.torch : FlashMode.off);
     } on CameraException catch (e) {
-      if (mounted) setState(() { _initializing = false; _error = '${e.description ?? e.code}'; });
+      if (mounted) setState(() { _initializing = false; _error = 'e.description ?? e.code'; });
     } catch (e) {
       if (mounted) setState(() { _initializing = false; _error = e.toString(); });
     }
@@ -83,6 +83,8 @@ class _CameraScreenState extends State<CameraScreen> {
       _showMessage('Photo saved to your gallery.');
     } on CameraException catch (e) {
       _showMessage(e.description ?? 'Could not capture photo.');
+    } catch (e) {
+      _showMessage('Could not save photo to gallery: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -110,6 +112,9 @@ class _CameraScreenState extends State<CameraScreen> {
     } on CameraException catch (e) {
       _showMessage(e.description ?? 'Could not stop video recording.');
       if (mounted) setState(() => _recording = false);
+    } catch (e) {
+      if (mounted) setState(() => _recording = false);
+      _showMessage('Could not save video to gallery: $e');
     }
   }
 
