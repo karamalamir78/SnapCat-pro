@@ -38,6 +38,10 @@ jobs:
           flutter-version: '3.24.5'
           cache: true
 
+      # Restore the standard Android Gradle project files and v2 MainActivity.
+      - name: Generate Android platform scaffold
+        run: flutter create --platforms=android --project-name camcat_pro --org com.camcat .
+
       - name: Install dependencies
         run: flutter pub get
 
