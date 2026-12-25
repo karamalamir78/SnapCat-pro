@@ -1,4 +1,5 @@
 import 'package:camera/camera.dart';
+import 'package:gal/gal.dart';
 import 'package:flutter/material.dart';
 import '../../core/filters/filter_engine.dart';
 import '../../core/filters/filter_catalog.dart';
@@ -78,7 +79,8 @@ class _CameraScreenState extends State<CameraScreen> {
     setState(() => _busy = true);
     try {
       final file = await controller.takePicture();
-      _showMessage('Photo saved: ${file.path}');
+      await Gal.putImage(file.path, album: 'CamCat Pro');
+      _showMessage('Photo saved to your gallery.');
     } on CameraException catch (e) {
       _showMessage(e.description ?? 'Could not capture photo.');
     } finally {
@@ -102,8 +104,9 @@ class _CameraScreenState extends State<CameraScreen> {
     if (controller == null || !_recording) return;
     try {
       final file = await controller.stopVideoRecording();
+      await Gal.putVideo(file.path, album: 'CamCat Pro');
       if (mounted) setState(() => _recording = false);
-      _showMessage('Video saved: ${file.path}');
+      _showMessage('Video saved to your gallery.');
     } on CameraException catch (e) {
       _showMessage(e.description ?? 'Could not stop video recording.');
       if (mounted) setState(() => _recording = false);
@@ -201,9 +204,12 @@ class _CameraScreenState extends State<CameraScreen> {
                   inactiveColor: Colors.white24,
                 ),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  const IconButton(
-                    icon: Icon(Icons.photo_library_outlined, color: Colors.white),
-                    onPressed: null,
+                  IconButton(
+                    tooltip: 'Open gallery',
+                    icon: const Icon(Icons.photo_library_outlined, color: Colors.white),
+                    onPressed: () async {
+                      try { await Gal.open(); } catch (e) { _showMessage('Could not open gallery: $e'); }
+                    },
                   ),
                   GestureDetector(
                     onLongPressStart: (_) => _startRecording(),
