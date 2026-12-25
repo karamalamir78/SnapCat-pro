@@ -19,8 +19,10 @@ float isSkin(vec3 rgb) {
   return inRange * smoothstep(0.25, 0.75, y);
 }
 
-vec4 main(vec2 fragCoord) {
-  vec2 uv = fragCoord / uResolution;
+out vec4 fragColor;
+
+void main() {
+  vec2 uv = FlutterFragCoord().xy / uResolution;
   vec4 source = readImage(uv);
   float px = 1.0 / uResolution.x;
   float skin = isSkin(source.rgb) * uSmooth;
@@ -54,5 +56,5 @@ vec4 main(vec2 fragCoord) {
   ) * 0.25;
   color += (source.rgb - blur) * uSharpen * (1.0 - skin);
 
-  return vec4(mix(source.rgb, color, uIntensity), source.a);
+  fragColor = vec4(mix(source.rgb, color, uIntensity), source.a);
 }
