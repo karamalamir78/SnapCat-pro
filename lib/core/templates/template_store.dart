@@ -37,7 +37,7 @@ class TemplateStore {
 
     templates
       ..clear()
-      ..addAll([
+      ..addAll(const [
         Template(
           id: 't_flower_glam',
           name: 'Flower Glam',
