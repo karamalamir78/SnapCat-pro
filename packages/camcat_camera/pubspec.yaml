@@ -1,5 +1,5 @@
 name: camcat_camera
-description: Native camera pipeline: CameraX/AVFoundation → GPU beauty filters → Flutter Texture.
+description: "Native camera pipeline: CameraX/AVFoundation → GPU beauty filters → Flutter Texture."
 version: 0.1.0
 publish_to: 'none'
 environment: { sdk: '>=3.4.0 <4.0.0', flutter: '>=3.22.0' }
