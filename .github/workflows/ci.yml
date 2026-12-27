@@ -42,6 +42,19 @@ jobs:
       - name: Generate Android platform scaffold
         run: flutter create --platforms=android --project-name camcat_pro --org com.camcat .
 
+      # Gal 2.x reads Flutter SDK values from the root Gradle extension.
+      # Expose explicit SDK values for plugin evaluation in CI.
+      - name: Configure Flutter Gradle extension for plugins
+        run: |
+          cat >> android/build.gradle <<'EOF'
+          ext.flutter = [
+              compileSdkVersion: 35,
+              minSdkVersion: 24,
+              targetSdkVersion: 35,
+              ndkVersion: "27.0.12077973"
+          ]
+          EOF
+
       # flutter create adds a sample test that references the template MyApp,
       # which this app does not define. Remove only that generated placeholder.
       # Several Android plugins in this project require API 35.
